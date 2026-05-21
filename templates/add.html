@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Add Chemical{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>Add Chemical</h1>
+    <div class="subtitle">Register a new chemical in the inventory</div>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-secondary">← Back to Inventory</a>
+</div>
+
+<div class="card">
+  <form method="post">
+    <div class="form-grid">
+
+      <!-- Name -->
+      <div class="form-group">
+        <label for="name">Chemical Name *</label>
+        <input type="text" id="name" name="name" required
+               placeholder="e.g. Sodium Chloride" autofocus />
+      </div>
+
+      <!-- CAS Number -->
+      <div class="form-group">
+        <label for="cas_number">CAS Registry Number</label>
+        <input type="text" id="cas_number" name="cas_number"
+               placeholder="e.g. 7647-14-5" />
+        <span class="field-hint">Chemical Abstracts Service identifier</span>
+      </div>
+
+      <!-- Formula -->
+      <div class="form-group">
+        <label for="formula">Chemical Formula</label>
+        <input type="text" id="formula" name="formula" placeholder="e.g. NaCl" />
+      </div>
+
+      <!-- Hazard Class -->
+      <div class="form-group">
+        <label for="hazard_class">Hazard Classification</label>
+        <select id="hazard_class" name="hazard_class">
+          <option value="None">None</option>
+          <option value="Flammable">Flammable</option>
+          <option value="Toxic">Toxic</option>
+          <option value="Corrosive">Corrosive</option>
+          <option value="Oxidizer">Oxidizer</option>
+          <option value="Explosive">Explosive</option>
+          <option value="Irritant">Irritant</option>
+          <option value="Radioactive">Radioactive</option>
+        </select>
+      </div>
+
+      <!-- Quantity -->
+      <div class="form-group">
+        <label for="quantity">Current Quantity *</label>
+        <input type="number" id="quantity" name="quantity" step="0.001" min="0"
+               value="0" required />
+      </div>
+
+      <!-- Unit -->
+      <div class="form-group">
+        <label for="unit">Unit</label>
+        <select id="unit" name="unit">
+          <option value="g">g — grams</option>
+          <option value="mg">mg — milligrams</option>
+          <option value="kg">kg — kilograms</option>
+          <option value="mL">mL — milliliters</option>
+          <option value="L">L — liters</option>
+          <option value="mol">mol — moles</option>
+          <option value="mmol">mmol — millimoles</option>
+          <option value="µL">µL — microliters</option>
+          <option value="oz">oz — ounces</option>
+          <option value="lb">lb — pounds</option>
+          <option value="units">units</option>
+        </select>
+      </div>
+
+      <!-- Minimum Quantity -->
+      <div class="form-group">
+        <label for="minimum_quantity">Minimum Quantity (Low-Stock Threshold)</label>
+        <input type="number" id="minimum_quantity" name="minimum_quantity"
+               step="0.001" min="0" value="0" />
+        <span class="field-hint">Alert triggers when quantity falls to or below this value. Set to 0 to disable.</span>
+      </div>
+
+      <!-- Location -->
+      <div class="form-group">
+        <label for="location">Storage Location</label>
+        <input type="text" id="location" name="location"
+               placeholder="e.g. Cabinet A, Shelf 2" />
+      </div>
+
+      <!-- Expiration Date -->
+      <div class="form-group">
+        <label for="expiration_date">Expiration Date</label>
+        <input type="date" id="expiration_date" name="expiration_date" />
+      </div>
+
+      <!-- Supplier -->
+      <div class="form-group">
+        <label for="supplier">Supplier</label>
+        <input type="text" id="supplier" name="supplier"
+               placeholder="e.g. Sigma-Aldrich" />
+      </div>
+
+      <!-- Notes -->
+      <div class="form-group full">
+        <label for="notes">Notes</label>
+        <textarea id="notes" name="notes"
+                  placeholder="Storage conditions, safety notes, purchase info…"></textarea>
+      </div>
+
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+      <button type="submit" class="btn btn-primary">Add to Inventory</button>
+      <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

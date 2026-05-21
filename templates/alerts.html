@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>Alerts</h1>
+    <div class="subtitle">Low-stock warnings and expiration notices</div>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-secondary">← Inventory</a>
+</div>
+
+{% set total_alerts = low_stock|length + expiring_soon|length + expired|length %}
+
+{% if total_alerts == 0 %}
+  <div class="card">
+    <div class="empty-state">
+      <div class="empty-icon">✓</div>
+      <p>No alerts — all chemicals are well-stocked and within expiration dates.</p>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">View Inventory</a>
+    </div>
+  </div>
+
+{% else %}
+
+  <!-- Expired -->
+  {% if expired %}
+  <div class="alert-section">
+    <h2 style="color: var(--danger);">
+      ✕ Expired
+      <span class="alert-count">{{ expired|length }}</span>
+    </h2>
+    <div class="card" style="padding:0; overflow:hidden;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Chemical</th>
+              <th>Location</th>
+              <th>Quantity</th>
+              <th>Expired On</th>
+              <th>Days Overdue</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in expired %}
+            <tr>
+              <td>
+                <div style="font-weight:500;">{{ c.name }}</div>
+                <div class="mono">{{ c.formula or '' }}</div>
+              </td>
+              <td>{{ c.location or '—' }}</td>
+              <td class="qty">{{ c.quantity }} {{ c.unit }}</td>
+              <td><span class="badge badge-expired">{{ c.expiration_date.strftime('%Y-%m-%d') }}</span></td>
+              <td class="mono" style="color:var(--danger);">{{ (-c.days_until_expiry) }} days</td>
+              <td>
+                <a href="{{ url_for('edit_chemical', chem_id=c.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Expiring Soon -->
+  {% if expiring_soon %}
+  <div class="alert-section">
+    <h2 style="color: var(--warn);">
+      ⚠ Expiring Within 30 Days
+      <span class="alert-count" style="background: var(--warn);">{{ expiring_soon|length }}</span>
+    </h2>
+    <div class="card" style="padding:0; overflow:hidden;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Chemical</th>
+              <th>Location</th>
+              <th>Quantity</th>
+              <th>Expires On</th>
+              <th>Days Remaining</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in expiring_soon %}
+            <tr>
+              <td>
+                <div style="font-weight:500;">{{ c.name }}</div>
+                <div class="mono">{{ c.formula or '' }}</div>
+              </td>
+              <td>{{ c.location or '—' }}</td>
+              <td class="qty">{{ c.quantity }} {{ c.unit }}</td>
+              <td><span class="badge badge-soon">{{ c.expiration_date.strftime('%Y-%m-%d') }}</span></td>
+              <td class="mono" style="color:var(--warn);">{{ c.days_until_expiry }} days</td>
+              <td>
+                <a href="{{ url_for('edit_chemical', chem_id=c.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Low Stock -->
+  {% if low_stock %}
+  <div class="alert-section">
+    <h2 style="color: var(--warn);">
+      ⬇ Low Stock
+      <span class="alert-count" style="background: var(--warn);">{{ low_stock|length }}</span>
+    </h2>
+    <div class="card" style="padding:0; overflow:hidden;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Chemical</th>
+              <th>Location</th>
+              <th>Current Quantity</th>
+              <th>Minimum</th>
+              <th>Supplier</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in low_stock %}
+            <tr>
+              <td>
+                <div style="font-weight:500;">{{ c.name }}</div>
+                <div class="mono">{{ c.cas_number or '' }}</div>
+              </td>
+              <td>{{ c.location or '—' }}</td>
+              <td class="qty" style="color:var(--warn);">{{ c.quantity }} {{ c.unit }}</td>
+              <td class="qty mono">{{ c.minimum_quantity }} {{ c.unit }}</td>
+              <td>{{ c.supplier or '—' }}</td>
+              <td>
+                <a href="{{ url_for('edit_chemical', chem_id=c.id) }}" class="btn btn-secondary btn-sm">Restock</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+{% endif %}
+
+{% endblock %}

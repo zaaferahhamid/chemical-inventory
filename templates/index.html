@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Inventory{% endblock %}
+
+{% block content %}
+
+<!-- Stats Dashboard -->
+<div class="stats-row">
+  <div class="stat-card accent">
+    <span class="stat-label">Total Chemicals</span>
+    <span class="stat-value">{{ stats.total }}</span>
+  </div>
+  <div class="stat-card warn">
+    <span class="stat-label">Low Stock</span>
+    <span class="stat-value">{{ stats.low_stock }}</span>
+  </div>
+  <div class="stat-card warn">
+    <span class="stat-label">Expiring ≤30d</span>
+    <span class="stat-value">{{ stats.expiring_soon }}</span>
+  </div>
+  <div class="stat-card danger">
+    <span class="stat-label">Expired</span>
+    <span class="stat-value">{{ stats.expired }}</span>
+  </div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <form method="get" id="search-form">
+      <input
+        type="text"
+        name="search"
+        value="{{ search }}"
+        placeholder="Search by name, CAS, formula, location…"
+        oninput="document.getElementById('search-form').submit()"
+      />
+      <input type="hidden" name="sort"     value="{{ sort_by }}">
+      <input type="hidden" name="dir"      value="{{ direction }}">
+      <input type="hidden" name="hazard"   value="{{ hazard_filter }}">
+      <input type="hidden" name="location" value="{{ location_filter }}">
+    </form>
+  </div>
+
+  <form method="get" id="filter-form">
+    <input type="hidden" name="search"   value="{{ search }}">
+    <input type="hidden" name="sort"     value="{{ sort_by }}">
+    <input type="hidden" name="dir"      value="{{ direction }}">
+
+    <select name="hazard" class="filter-select" onchange="document.getElementById('filter-form').submit()">
+      <option value="">All Hazards</option>
+      {% for h in hazard_classes %}
+        <option value="{{ h }}" {% if hazard_filter == h %}selected{% endif %}>{{ h }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="location" class="filter-select" onchange="document.getElementById('filter-form').submit()">
+      <option value="">All Locations</option>
+      {% for loc in locations %}
+        <option value="{{ loc }}" {% if location_filter == loc %}selected{% endif %}>{{ loc }}</option>
+      {% endfor %}
+    </select>
+  </form>
+
+  {% if search or hazard_filter or location_filter %}
+    <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">✕ Clear</a>
+  {% endif %}
+
+  <a href="{{ url_for('add_chemical') }}" class="btn btn-primary">+ Add Chemical</a>
+</div>
+
+<!-- Table -->
+<div class="card" style="padding: 0; overflow: hidden;">
+  {% macro sort_link(col, label) %}
+    {% set new_dir = 'desc' if sort_by == col and direction == 'asc' else 'asc' %}
+    <a href="{{ url_for('index', sort=col, dir=new_dir, search=search, hazard=hazard_filter, location=location_filter) }}">
+      {{ label }}{% if sort_by == col %} {{ '↑' if direction == 'asc' else '↓' }}{% endif %}
+    </a>
+  {% endmacro %}
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ sort_link('name',         'Chemical') }}</th>
+          <th>{{ sort_link('cas_number',   'CAS #') }}</th>
+          <th>{{ sort_link('quantity',     'Quantity') }}</th>
+          <th>{{ sort_link('location',     'Location') }}</th>
+          <th>{{ sort_link('expiration_date', 'Expires') }}</th>
+          <th>{{ sort_link('hazard_class', 'Hazard') }}</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if chemicals %}
+          {% for c in chemicals %}
+          <tr>
+            <td>
+              <div style="font-weight: 500;">{{ c.name }}</div>
+              {% if c.formula %}
+                <div class="mono">{{ c.formula }}</div>
+              {% endif %}
+              {% if c.is_low_stock %}
+                <span class="badge badge-low">LOW STOCK</span>
+              {% endif %}
+            </td>
+            <td class="mono">{{ c.cas_number or '—' }}</td>
+            <td class="qty">
+              {{ c.quantity | round(2) }} {{ c.unit }}
+              {% if c.minimum_quantity > 0 %}
+                <div class="mono" style="font-size:0.7rem;">min: {{ c.minimum_quantity }} {{ c.unit }}</div>
+              {% endif %}
+            </td>
+            <td>{{ c.location or '—' }}</td>
+            <td>
+              {% if c.expiration_date %}
+                <span class="badge badge-{{ c.expiry_status }}">
+                  {{ c.expiration_date.strftime('%Y-%m-%d') }}
+                </span>
+                {% if c.days_until_expiry is not none %}
+                  <div class="mono" style="margin-top:3px;">
+                    {% if c.days_until_expiry < 0 %}
+                      {{ (-c.days_until_expiry) }}d ago
+                    {% else %}
+                      {{ c.days_until_expiry }}d left
+                    {% endif %}
+                  </div>
+                {% endif %}
+              {% else %}
+                <span style="color:var(--text-dim)">—</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="hazard-dot" style="background: {{ c.hazard_color }};"></span>
+              {{ c.hazard_class }}
+            </td>
+            <td>
+              <div style="display:flex; gap:0.4rem;">
+                <a href="{{ url_for('edit_chemical', chem_id=c.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                <form method="post" action="{{ url_for('delete_chemical', chem_id=c.id) }}"
+                      onsubmit="return confirm('Delete {{ c.name }}? This cannot be undone.')">
+                  <button type="submit" class="btn btn-danger btn-sm">Del</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <div class="empty-icon">⚗</div>
+                <p>
+                  {% if search or hazard_filter or location_filter %}
+                    No chemicals match your search.
+                  {% else %}
+                    Your inventory is empty.
+                  {% endif %}
+                </p>
+                <a href="{{ url_for('add_chemical') }}" class="btn btn-primary">Add First Chemical</a>
+              </div>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if chemicals %}
+  <div style="margin-top: 0.75rem; font-size: 0.8rem; color: var(--text-dim); font-family: var(--mono);">
+    {{ chemicals | length }} record{{ 's' if chemicals | length != 1 else '' }} shown
+    {% if search or hazard_filter or location_filter %} (filtered){% endif %}
+  </div>
+{% endif %}
+
+{% endblock %}
